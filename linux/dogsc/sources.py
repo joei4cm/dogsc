@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
 import json
 import re
@@ -428,6 +429,30 @@ def parse_adb_devices(text: str) -> list[dict]:
             "hint": None,
         })
     return phones
+
+
+@dataclass(frozen=True)
+class CaptureAvailability:
+    """Whether a capture source can actually record on this platform."""
+
+    id: str
+    available: bool
+    reason: str
+    detail: str
+
+
+def wired_iphone_screen_availability() -> CaptureAvailability:
+    """Linux has no Continuity Camera. A UVC device uses the camera source."""
+
+    return CaptureAvailability(
+        id="wired_iphone_screen",
+        available=False,
+        reason="requires_macos_continuity_camera",
+        detail=(
+            "Linux 无法直接有线录制 iPhone 屏幕（需要 macOS Continuity）。"
+            "若 iPhone 以 UVC 摄像头出现，请改用「摄像头」源；否则请用隔空播放接收器或改在 macOS 上采集。"
+        ),
+    )
 
 
 def parse_idevice_list(text: str) -> list[dict]:

@@ -27,6 +27,7 @@ from dogsc.sources import (
     list_hypr_windows,
     list_phones,
     list_x11_windows,
+    wired_iphone_screen_availability,
     list_xrandr,
     mux_command,
     normalize_geometry,
@@ -464,10 +465,10 @@ class Recorder:
         if phone is None:
             raise DogSCError("请先选择已连接的手机。")
         if phone.get("platform") == "ios" or platform == "ios":
-            raise DogSCError(
-                "Linux 无法直接有线录制 iPhone 屏幕（需要 macOS Continuity）。"
-                "若 iPhone 以 UVC 摄像头出现，请改用「摄像头」源；否则请用隔空播放接收器或改在 macOS 上采集。"
-            )
+            availability = wired_iphone_screen_availability()
+            if availability.available:
+                raise DogSCError("wired iPhone screen capture is marked available but has no Linux backend")
+            raise DogSCError(availability.detail)
         serial = str(phone.get("serial") or phone["id"])
         if desktop.tools.scrcpy:
             sidecar = audio_sidecar_command(audio, str(output.parent / "audio.m4a")) if audio else None
