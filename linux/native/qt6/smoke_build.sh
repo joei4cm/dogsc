@@ -3,6 +3,35 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 BUILD="${ROOT}/build"
+
+# Runtime package set for this host. Advisory: missing packages are printed
+# with the apt command that installs them. cmake still reports a hard failure.
+QT6_PACKAGES=(
+  qt6-base-dev
+  qt6-declarative-dev
+  qt6-shader-baker
+  qt6-shadertools-dev
+  libstdc++-14-dev
+  libwayland-dev
+  qml6-module-qtquick
+  qml6-module-qtquick-controls
+  qml6-module-qtquick-templates
+  qml6-module-qtquick-layouts
+  qml6-module-qtquick-window
+  qml6-module-qtqml
+  qml6-module-qtqml-workerscript
+  qml6-module-qtqml-models
+)
+if command -v dpkg >/dev/null 2>&1; then
+  missing=()
+  for pkg in "${QT6_PACKAGES[@]}"; do
+    dpkg -s "$pkg" >/dev/null 2>&1 || missing+=("$pkg")
+  done
+  if ((${#missing[@]})); then
+    echo "Qt6 host packages not installed: ${missing[*]}" >&2
+    echo "sudo apt-get install -y ${missing[*]}" >&2
+  fi
+fi
 cmake -S "${ROOT}" -B "${BUILD}" -DCMAKE_BUILD_TYPE=Release
 cmake --build "${BUILD}" -j"$(nproc)"
 BIN="${BUILD}/dogsc_soft_silver_host"
